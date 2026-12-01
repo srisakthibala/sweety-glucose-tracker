@@ -11,7 +11,7 @@ A full-stack web application for tracking blood glucose readings with authentica
 - **ORM**: Prisma
 - **Authentication**: JWT with bcrypt password hashing
 - **Validation**: Zod
-- **Testing**: Jest + Supertest (backend), React Testing Library (frontend ready)
+- **Testing**: Jest + Supertest (backend)
 
 ## Features
 
@@ -38,7 +38,7 @@ A full-stack web application for tracking blood glucose readings with authentica
 - **Month-to-Date Report**: Stats from 1st of month through selected date
 - **Previous Month Report**: Stats for entire previous calendar month
 - Proper empty state handling
-- Timezone-safe date handling (UTC-based)
+- Timezone-safe date handling (UTC for DB queries, local timezone for date comparisons)
 
 ### Frontend UI
 - Clean, responsive healthcare dashboard
@@ -141,17 +141,20 @@ cd backend
 pnpm test
 ```
 
-Runs 31 tests covering:
+Runs **42 tests** covering:
 - Authentication (registration, login, token validation)
 - Reading CRUD and validation (8 validation rules)
 - User data isolation
-- All three report types with edge cases
+- All three report types with edge cases (aggregation, deleted readings, date boundaries)
 
-### Frontend Tests (when implemented)
+### Frontend Tests
+**Not implemented.** The frontend has Vitest and React Testing Library configured as dev dependencies, but no test files exist.
+
 ```bash
 cd frontend
 pnpm test
 ```
+*Will run but finds no tests.*
 
 ## Demo Credentials
 
@@ -203,7 +206,7 @@ pnpm test
 
 ## Assumptions
 
-1. **Date Handling**: All dates stored and queried in UTC to avoid timezone issues. The database uses `DATE` type (no timezone), and the application parses `YYYY-MM-DD` strings as UTC midnight.
+1. **Date Handling**: Database queries use UTC midnight (`parseDateUTC`) for date boundaries. Future-date validation uses the server's local timezone via YYYY-MM-DD string comparison (`getTodayString` / `format(new Date(), 'yyyy-MM-dd')`). The database stores dates as `DATE` type (no timezone).
 2. **Slots**: Fixed four slots per day; no custom slots.
 3. **Single User per Account**: No multi-user/shared accounts.
 4. **No Real-time Updates**: Polling or manual refresh for data updates.
@@ -215,7 +218,7 @@ pnpm test
 2. **No Email Verification**: Registration doesn't verify email ownership.
 3. **No Export**: Reports cannot be exported to PDF/CSV.
 4. **No Chart Customization**: Daily chart shows line chart only.
-5. **Single Timezone**: All users share UTC date interpretation.
+5. **Single Timezone**: All users share server's local timezone for date validation.
 6. **No Offline Support**: Requires network connectivity.
 7. **Basic Error Handling**: Generic error messages in production mode.
 
@@ -268,7 +271,6 @@ sweety/
 │   ├── src/
 │   │   ├── components/        # Reusable UI components
 │   │   ├── context/           # React context (Auth)
-│   │   ├── hooks/             # Custom hooks
 │   │   ├── pages/             # Page components
 │   │   ├── services/          # API client (axios)
 │   │   ├── types/             # TypeScript types
