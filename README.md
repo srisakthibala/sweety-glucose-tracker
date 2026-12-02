@@ -156,6 +156,117 @@ pnpm test
 ```
 *Will run but finds no tests.*
 
+## Deployment
+
+### Production Deployment (Vercel + Render + Neon)
+
+This application is configured for deployment to:
+- **Frontend**: Vercel
+- **Backend**: Render
+- **Database**: Neon PostgreSQL
+
+#### 1. Create Neon PostgreSQL Database
+1. Go to [Neon Console](https://console.neon.tech)
+2. Create a new project
+3. Copy the connection string (looks like `postgresql://user:pass@ep-xxx.us-east-1.aws.neon.tech/dbname?sslmode=require`)
+4. **Important**: Add `?sslmode=require` if not present
+
+#### 2. Deploy Backend to Render
+1. Fork/clone this repository to your GitHub
+2. In Render Dashboard, create a new **Web Service**
+3. Connect your GitHub repository
+4. Configure:
+   - **Root Directory**: `backend`
+   - **Build Command**: `pnpm install && pnpm prisma:generate && pnpm build`
+   - **Start Command**: `pnpm start`
+   - **Environment Variables** (add in Render dashboard, **not** in repo):
+     ```
+     DATABASE_URL=<your-neon-connection-string>
+     JWT_SECRET=<generate-secure-random-string-32-chars-min>
+     JWT_EXPIRES_IN=7d
+     NODE_ENV=production
+     FRONTEND_URL=https://<your-vercel-app>.vercel.app
+     PORT=10000
+     HOST=0.0.0.0
+     ```
+5. Deploy the service
+6. After first deploy, run migrations:
+   - In Render shell: `pnpm prisma:migrate:deploy`
+   - (Optional) Seed demo data: `FORCE_SEED=true pnpm seed:prod`
+
+#### 3. Deploy Frontend to Vercel
+1. In Vercel Dashboard, create a new project from your GitHub repository
+2. Configure:
+   - **Framework Preset**: Vite
+   - **Root Directory**: `frontend`
+   - **Build Command**: `pnpm install && pnpm build`
+   - **Output Directory**: `dist`
+   - **Environment Variables** (add in Vercel dashboard):
+     ```
+     VITE_API_URL=https://<your-render-service>.onrender.com/api
+     ```
+3. Deploy
+
+#### 4. Configure CORS
+After both deployments are live:
+1. Copy your Vercel frontend URL (e.g., `https://sweety-glucose.vercel.app`)
+2. In Render backend environment variables, update `FRONTEND_URL` to this exact URL
+3. Redeploy backend
+
+#### 5. Verify Deployment
+- Test registration, login, readings CRUD, and reports
+- Check browser network tab for API calls to correct backend URL
+- Verify CORS headers allow your Vercel domain
+
+### Local Development with Production-like Setup
+
+To test production build locally:
+
+```bash
+# Backend
+cd backend
+pnpm build
+pnpm start
+
+# Frontend (in another terminal)
+cd frontend
+cp .env.example .env
+# Edit .env: VITE_API_URL=http://localhost:3000/api
+pnpm build
+pnpm preview
+```
+
+### Production Seeding Safety
+
+The seed script is **production-safe by default**:
+- Demo user creation requires `FORCE_SEED=true` environment variable in production
+- Uses `upsert` - won't overwrite existing users or readings
+- Run explicitly: `FORCE_SEED=true pnpm seed:prod`
+
+### Environment Variables Reference
+
+#### Backend (Required in Production)
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `DATABASE_URL` | Neon PostgreSQL connection string | `postgresql://user:pass@ep-xxx.neon.tech/db?sslmode=require` |
+| `JWT_SECRET` | Secure random string (32+ chars) | Generate with: `openssl rand -base64 32` |
+| `JWT_EXPIRES_IN` | Token expiration | `7d` |
+| `NODE_ENV` | Environment | `production` |
+| `FRONTEND_URL` | Exact Vercel URL | `https://my-app.vercel.app` |
+| `PORT` | Render assigns this | `10000` |
+| `HOST` | Bind address | `0.0.0.0` |
+
+#### Frontend (Required in Production)
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `VITE_API_URL` | Backend API base URL | `https://my-api.onrender.com/api` |
+
+#### Local Development (Optional)
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `VITE_API_URL` | Frontend API base | `/api` (uses Vite proxy) |
+| `FRONTEND_URL` | Backend CORS origin | `http://localhost:5173` |
+
 ## Demo Credentials
 
 | Email | Password |

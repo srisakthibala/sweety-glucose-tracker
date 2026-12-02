@@ -1,4 +1,4 @@
-import { Router, Response } from 'express';
+import { Router, Response, Request } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../utils/prisma';
@@ -7,7 +7,7 @@ import { validate } from '../middleware/validate';
 import { registerSchema, loginSchema } from '../validators/schemas';
 import { AppError } from '../middleware/errorHandler';
 
-const router = Router();
+const router: Router = Router();
 
 router.post(
   '/register',

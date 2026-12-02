@@ -11,7 +11,7 @@ import {
 } from '../validators/schemas';
 import { AppError } from '../middleware/errorHandler';
 
-const router = Router();
+const router: Router = Router();
 
 const slotLabels: Record<string, string> = {
   MORNING_FASTING: 'Morning (fasting)',
